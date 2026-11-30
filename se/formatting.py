@@ -1081,6 +1081,39 @@ def _format_css_component_list(content: list[Node], in_selector:bool=False, in_p
 
 	return output.strip()
 
+def _format_css_supports_condition(content: list[Node]) -> str:
+	"""
+	Format an @supports condition while preserving the syntax of selector tests.
+	"""
+
+	output = ""
+
+	for token in content:
+		if isinstance(token, ParenthesesBlock):
+			# Parentheses can enclose either a declaration or another condition.
+			if isinstance(tinycss2.parser.parse_one_declaration(token.content), Declaration):
+				output += f"({_format_css_component_list(token.content, in_paren_block=True)})"
+			else:
+				output += f"({_format_css_supports_condition(token.content)})"
+		elif isinstance(token, WhitespaceToken):
+			output += " "
+		elif isinstance(token, IdentToken):
+			output += token.lower_value
+		elif isinstance(token, FunctionBlock) and token.name.lower() == "selector":
+			# Trim whitespace tokens at the edges so escaped spaces and selector syntax are preserved.
+			start = 0
+			end = len(token.arguments)
+			while start < end and isinstance(token.arguments[start], WhitespaceToken):
+				start += 1
+			while end > start and isinstance(token.arguments[end - 1], WhitespaceToken):
+				end -= 1
+
+			output += f"{token.name}({tinycss2.serializer.serialize(token.arguments[start:end])})"
+		else:
+			output += tinycss2.serializer.serialize([token])
+
+	return output.strip()
+
 def _format_css_rules(content: list[Node], indent_level: int) -> str:
 	"""
 	Helper function for CSS formatting that formats a list of CSS selectors.
@@ -1102,7 +1135,12 @@ def _format_css_rules(content: list[Node], indent_level: int) -> str:
 			output += ("\t" * indent_level) + _format_css_component_list(token.prelude, True).replace("\n", "\n" + ("\t" * indent_level)) + "{\n" + _format_css_declarations(token.content, indent_level + 1) + "\n" + ("\t" * indent_level) + "}\n\n"
 
 		elif isinstance(token, AtRule):
-			output += ("\t" * indent_level) + "@" + token.lower_at_keyword + " " + _format_css_component_list(token.prelude, True).replace("\n", " ") + "{\n" + _format_css_rules(token.content or [], indent_level + 1) + "\n" + ("\t" * indent_level) + "}\n\n"
+			if token.lower_at_keyword == "supports":
+				prelude = _format_css_supports_condition(token.prelude)
+			else:
+				prelude = _format_css_component_list(token.prelude, True).replace("\n", " ")
+
+			output += ("\t" * indent_level) + "@" + token.lower_at_keyword + " " + prelude + "{\n" + _format_css_rules(token.content or [], indent_level + 1) + "\n" + ("\t" * indent_level) + "}\n\n"
 
 		elif isinstance(token, Comment):
 			# House style: If the comment starts with `/* End`, then attach it to the previous block.
@@ -1247,7 +1285,7 @@ def format_css(css: str) -> str:
 
 			# Unlike the previous items, these occur in the CSS body.
 			if token.lower_at_keyword == "supports":
-				css_body += "@" + token.lower_at_keyword + _format_css_component_list(token.prelude, False, True) + "{\n" + _format_css_rules(token.content or [], 1) + "\n}\n\n"
+				css_body += "@supports " + _format_css_supports_condition(token.prelude) + "{\n" + _format_css_rules(token.content or [], 1) + "\n}\n\n"
 
 			if token.lower_at_keyword == "media":
 				css_body += "@" + token.lower_at_keyword + " " + _format_css_component_list(token.prelude).replace("\n", " ", True) + "{\n" + _format_css_rules(token.content or [], 1) + "\n}\n\n"
@@ -1269,8 +1307,8 @@ def format_css(css: str) -> str:
 
 	output = (css_header + "\n" + css_body).strip() + "\n"
 
-	# Do a quick regex to move parens next to media rules.
-	output = regex.sub(r"(@[\p{Letter}]+) \(", "\\1(", output)
+	# Move opening parentheses next to at-rule names.
+	output = regex.sub(r"^(\t*@[\p{Letter}]+) \(", r"\1(", output, flags=regex.MULTILINE)
 
 	# Remove empty rules.
 	output = regex.sub(r"^\t*[^\{\}]+?\{\s*\}\n", "", output, flags=regex.MULTILINE)

@@ -23,3 +23,17 @@ p::before{
 p::after{
 	content: "newlines \A \A \A quotes ' \" \"'backslash \\ letters áè";
 }
+
+@supports selector(::marker){
+	li::marker{
+		color: red;
+	}
+}
+
+@media screen{
+	@supports(display: grid) and (not selector(li:has(> [data-label="A : B"])::marker)){
+		li{
+			display: grid;
+		}
+	}
+}

@@ -12,3 +12,14 @@ p::before{
       content: "newlines \a \A \00000A quotes ' \" \22 \27 backslash \\ letters \e1\E8";
 }
 p::after{content: 'newlines \a \A \00000A quotes \' " \22 \27 backslash \\ letters \e1\E8';}
+
+@supports   selector( ::marker )
+{
+	li::marker{color:red}
+}
+
+@media screen{
+	@supports (display:grid) and (not selector(li:has(> [data-label="A : B"])::marker)){
+		li{display:grid}
+	}
+}
