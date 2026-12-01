@@ -497,6 +497,7 @@ TYPOGRAPHY
 "t-076", "Grapheme or phoneme not italicized. [hint]Hint: Dialect with missing letters should mark missing letters with [text]’[/].[/hint]"
 "t-077", "Punctuation followed by opening quotation."
 "t-078", "Illegal hyphenated two-word phrasal adjective that begins with an adverb ending in [text]ly[/]."
+"t-079", "Newspaper or magazine name starting with [text]The[/]. [hint]Place [text]The[/] outside of italics and lowercase if appropriate.[/]"
 
 XHTML
 "x-001", "[text]utf-8[/] string incorrectly cased. [hint]Hint: [text]utf-8[/] must always be lowercase.[/hint]"
@@ -3605,6 +3606,11 @@ def _lint_xhtml_typography_checks(self: 'SeEpub', source_file: SourceFile, dom: 
 	nodes = dom.xpath("/html/body//text()[re:test(., '\\bthe (Times|Gazette|Observer|Dispatch)\\b(?! [A-Z][a-z]+)') and not(ancestor::*[@data-css-font-style='italic'])]", str)
 	if nodes:
 		messages.append(LintMessage("t-005", "Newspaper name not italicized.", se.MESSAGE_TYPE_WARNING, filename, LintSubmessage.from_nodes(nodes)))
+
+	# Check for newspaper and magazine names that begin with "The".
+	nodes = dom.xpath(r"//*[re:test(@epub:type, '(?:^|\s)se:name\.publication\.(newspaper|magazine)(?:\s|$)') and re:test(., '^The (Saturday|Sunday )?(Evening )?(Times|Post|Morning Post|Gazette|Tribune|Sun|Daily Mail|Mail)\b')]")
+	if nodes:
+		messages.append(LintMessage("t-079", "Newspaper or magazine name starting with [text]The[/]. [hint]Place [text]The[/] outside of italics and lowercase if appropriate.[/]", se.MESSAGE_TYPE_WARNING, filename, LintSubmessage.from_nodes(nodes)))
 
 	return (messages, missing_files)
 
