@@ -3608,7 +3608,7 @@ def _lint_xhtml_typography_checks(self: 'SeEpub', source_file: SourceFile, dom: 
 		messages.append(LintMessage("t-005", "Newspaper name not italicized.", se.MESSAGE_TYPE_WARNING, filename, LintSubmessage.from_nodes(nodes)))
 
 	# Check for newspaper and magazine names that begin with "The".
-	nodes = dom.xpath(r"//*[re:test(@epub:type, '(?:^|\s)se:name\.publication\.(newspaper|magazine)(?:\s|$)') and re:test(., '^The (Saturday|Sunday )?(Evening )?(Times|Post|Morning Post|Gazette|Tribune|Sun|Daily Mail|Mail)\b')]")
+	nodes = dom.xpath(r"//*[re:test(@epub:type, '(?:^|\s)se:name\.publication\.(newspaper|magazine)(?:\s|$)') and re:test(., '^The (Saturday|Sunday|Daily )?(Evening )?(Times|Post|Morning Post|Gazette|Tribune|Sun|Mail|Star|Observer)\b')]")
 	if nodes:
 		messages.append(LintMessage("t-079", "Newspaper or magazine name starting with [text]The[/]. [hint]Place [text]The[/] outside of italics and lowercase if appropriate.[/]", se.MESSAGE_TYPE_WARNING, filename, LintSubmessage.from_nodes(nodes)))
 
