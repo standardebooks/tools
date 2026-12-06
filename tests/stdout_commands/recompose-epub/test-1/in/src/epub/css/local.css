@@ -1,0 +1,9 @@
+@charset "utf-8";
+
+@supports (display: flex) and (min-height: calc(98vh - 3em)){
+	section#chapter-1{
+		display: flex;
+		min-height: 98vh;
+		padding-top: 3em;
+	}
+}

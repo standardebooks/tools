@@ -1,0 +1,16 @@
+@charset "utf-8";
+@namespace xml "http://www.w3.org/XML/1998/namespace";
+@namespace sample "urn:example;namespace";
+
+/* Keep @namespace epub "urn:comment"; and -epub-comment: sample;. */
+
+@supports (-epub-hyphens: auto) and selector([epub|type]) and (background-image: url(../images/logo.svg)){
+	body > section[epub|type~="chapter"]{
+		-epub-hyphens: auto;
+		background-image: image-set(url(../images/logo.svg) 1x, url('../images/titlepage.svg') 2x, url("/images/site-logo.svg") 3x);
+	}
+}
+
+section:is([xml|lang], [title="epub|type"]), article[epub|type]{
+	content: "epub|type; xml|lang; -epub-hyphens: auto; @namespace xml \22urn:literal\22;";
+}

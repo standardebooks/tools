@@ -8,7 +8,7 @@ from copy import deepcopy
 import regex
 import tinycss2
 import tinycss2.color3
-from tinycss2.ast import Declaration, IdentToken, DimensionToken, Node, ParseError, QualifiedRule
+from tinycss2.ast import Declaration, IdentToken, DimensionToken, LiteralToken, Node, ParseError, QualifiedRule
 
 import se
 from se.css_constants import CSS_BLOCK_ELEMENTS, CSS_PROPERTIES
@@ -180,6 +180,18 @@ class CssRule():
 		self.specificity_number = 0
 		self.declarations: list[CssDeclaration] = []
 
+def split_selector_list(tokens: list[Node]) -> list[list[Node]]:
+	"""
+	Split selectors at top-level commas, preserving commas inside functions and attributes.
+	"""
+	selectors: list[list[Node]] = [[]]
+	for token in tokens:
+		if isinstance(token, LiteralToken) and token.value == ",":
+			selectors.append([])
+		else:
+			selectors[-1].append(token)
+	return selectors
+
 def parse_rules(css: str) -> list[CssRule]:
 	"""
 	Apply a CSS stylesheet to an XHTML tree.
@@ -200,8 +212,6 @@ def parse_rules(css: str) -> list[CssRule]:
 
 		# A CSS rule.
 		if isinstance(token, QualifiedRule):
-			selectors= tinycss2.serializer.serialize(token.prelude).strip()
-
 			# First, get a list of declarations within the `{}` block.
 			# Parse each declaration and add it to the rule.
 			declarations: list[CssDeclaration] = []
@@ -214,12 +224,11 @@ def parse_rules(css: str) -> list[CssRule]:
 					declarations += declaration.expand()
 
 			# We can have multiple selectors in a rule separated by `,`.
-			for selector in selectors.split(","):
+			for selector_tokens in split_selector_list(token.prelude):
+				selector = tinycss2.serializer.serialize(selector_tokens).strip()
 				# Skip selectors containing pseudo elements.
 				if "::" in selector:
 					continue
-
-				selector = selector.strip()
 
 				rule = CssRule(selector)
 

@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+	<head>
+		<meta charset="utf-8"/>
+		<title>Unknown Novel</title>
+		<style>
+			@namespace sample "urn:example;namespace";
+			
+			/* core.css */
+			.core-css{
+				font-variant-numeric: oldstyle-nums;
+				hyphens: auto;
+				text-wrap: pretty;
+			}
+			
+			.core-css p{
+				margin: 0;
+				text-indent: 1em;
+			}
+			
+			.core-css hr{
+				border: none;
+				border-top: 1px solid;
+				height: 0;
+				margin: 1.5em auto;
+				width: 25%;
+			}
+			
+			.core-css q::before, .core-css q::after{
+				content: "";
+			}
+			
+			.core-css blockquote{
+				margin: 1em 2.5em;
+			}
+			
+			.core-css h1, .core-css h2, .core-css h3, .core-css h4, .core-css h5, .core-css h6, .core-css hgroup{
+				break-after: avoid;
+				break-inside: avoid;
+				font-variant: small-caps;
+				hyphens: none;
+				margin: 3em 0;
+				text-align: center;
+			}
+			
+			.core-css hgroup:has(h1){
+				margin: 6em 0;
+			}
+			
+			.core-css hgroup:has(h2){
+				margin: 4.5em 0;
+			}
+			
+			.core-css hgroup:has(h3){
+				margin: 3.51em 0;
+			}
+			
+			.core-css hgroup:has(h4){
+				margin: 3em 0;
+			}
+			
+			.core-css hgroup:has(h5){
+				margin: 2.49em 0;
+			}
+			
+			.core-css hgroup:has(h6){
+				margin: 2.01em 0;
+			}
+			
+			.core-css hgroup > *{
+				margin: 0;
+			}
+			
+			/* Simulate `<h2>` in an `<hgroup>`. */
+			.core-css hgroup > h1 + p{
+				font-size: 1.5em;
+			}
+			
+			/* Simulate `<h3>` in an `<hgroup>`. */
+			.core-css hgroup > h2 + p{
+				font-size: 1.17em;
+			}
+			
+			/* Simulate `<h4>` in an `<hgroup>`. */
+			.core-css hgroup > h2 + p + p, .core-css hgroup > h3 + p{
+				font-size: 1em;
+			}
+			
+			/* Simulate `<h5>` in an `<hgroup>`. */
+			.core-css hgroup > h2 + p + p + p, .core-css hgroup > h3 + p + p, .core-css hgroup > h4 + p{
+				font-size: .83em;
+			}
+			
+			/* Simulate `<h6>` in an `<hgroup>`. */
+			.core-css hgroup > h2 + p + p + p + p, .core-css hgroup > h3 + p + p + p, .core-css hgroup > h4 + p + p, .core-css hgroup > h5 + p{
+				font-size: .67em;
+			}
+			
+			.core-css hgroup > p:first-child{
+				font-weight: bold;
+			}
+			
+			.core-css hgroup > p{
+				text-indent: 0;
+			}
+			
+			.core-css p.continued, .core-css h2 + p, .core-css h3 + p, .core-css h4 + p, .core-css h5 + p, .core-css h6 + p, .core-css header + p, .core-css hr + p, .core-css hgroup + p, .core-css p:first-child{
+				hanging-punctuation: first last;
+				text-indent: 0;
+			}
+			
+			.core-css cite{
+				font-style: normal;
+			}
+			
+			.core-css abbr{
+				border: none;
+				white-space: nowrap;
+			}
+			
+			.core-css blockquote cite{
+				display: block;
+				font-style: italic;
+				text-align: right;
+			}
+			
+			.core-css blockquote cite i{
+				font-style: normal;
+			}
+			
+			.core-css b, .core-css strong{
+				font-variant: small-caps;
+				font-weight: normal;
+			}
+			
+			.core-css i > i, .core-css em > i, .core-css i > em{
+				font-style: normal;
+			}
+			
+			.core-css ol, .core-css ul{
+				margin-bottom: 1em;
+				margin-top: 1em;
+			}
+			
+			.core-css header{
+				break-after: avoid;
+				break-inside: avoid;
+				hyphens: none;
+				text-align: center;
+			}
+			
+			.core-css header > * + p{
+				text-indent: 0;
+			}
+			
+			article.core-css > header + *, section.core-css > header + *{
+				margin-top: 3em;
+			}
+			
+			.core-css a[data-epub-type~="noteref"]{
+				font-size: smaller;
+				font-style: normal !important;
+				vertical-align: super;
+			}
+			
+			section.core-css[data-epub-type~="endnotes"] > ol > li{
+				margin: 1em 0;
+			}
+			
+			/* Invert images in dark mode. RMSDK requires a target media as well as a state. */
+			@media all and (prefers-color-scheme: dark){
+				@supports (filter: invert(100%)){
+					.core-css img[data-epub-type~="se:image.color-depth.black-on-transparent"]{
+						filter: invert(100%);
+					}
+			
+					.core-css img[data-epub-type~="se:image.color-depth.black-on-transparent"][data-epub-type~="se:image.style.realistic"]{
+						background: currentColor;
+						filter: none;
+					}
+				}
+			}
+			
+			
+			/* se.css */
+			/* This may appear in the colophon. */
+			.se-css abbr[data-epub-type~="se:era"]{
+				font-variant: all-small-caps;
+			}
+			
+			section.se-css[data-epub-type~="titlepage"] h1, section.se-css[data-epub-type~="titlepage"] p, section.se-css[data-epub-type~="colophon"] h2, section.se-css[data-epub-type~="imprint"] h2{
+				left: -999em;
+				position: absolute;
+			}
+			
+			section.se-css[data-epub-type~="titlepage"] img{
+				display: block;
+				margin: 3em auto auto auto;
+				width: 100%;
+			}
+			
+			section.se-css[data-epub-type~="colophon"], section.se-css[data-epub-type~="imprint"]{
+				text-align: center;
+			}
+			
+			section.se-css[data-epub-type~="colophon"] header, section.se-css[data-epub-type~="imprint"] header{
+				line-height: 0;
+				margin-top: 3em;
+			}
+			
+			.se-css img[data-epub-type~="z3998:publisher-logo"]{
+				max-width: 25%;
+				width: 220px;
+			}
+			
+			section.se-css[data-epub-type~="colophon"] p, section.se-css[data-epub-type~="imprint"] p{
+				margin: 1em auto 0 auto;
+				text-indent: 0;
+			}
+			
+			section.se-css[data-epub-type~="imprint"] p{
+				font-size: smaller;
+				text-align: justify;
+				width: 75%;
+			}
+			
+			section.se-css[data-epub-type~="colophon"] p + p::before{
+				border-top: 1px solid;
+				content: "";
+				display: block;
+				margin: auto auto 1em auto;
+				width: 25%;
+			}
+			
+			section.se-css[data-epub-type~="colophon"] p:nth-last-child(2) time{
+				font-variant: small-caps;
+			}
+			
+			section.se-css[data-epub-type~="colophon"] a{
+				font-variant: small-caps;
+			}
+			
+			section.se-css[data-epub-type~="imprint"] a, section.se-css[data-epub-type~="colophon"] a{
+				hyphens: none;
+			}
+			
+			section.se-css[data-epub-type~="copyright-page"] p{
+				margin: 1em auto;
+				text-indent: 0;
+			}
+			
+			section.se-css[data-epub-type~="copyright-page"] blockquote p{
+				font-style: italic;
+				text-align: initial;
+				text-indent: 0;
+			}
+			
+			section.se-css[data-epub-type~="copyright-page"] blockquote p span{
+				display: block;
+				padding-left: 1em;
+				text-indent: -1em;
+			}
+			
+			section.se-css[data-epub-type~="copyright-page"] blockquote br{
+				display: none;
+			}
+			
+			
+			/* local.css */
+			/* Keep @namespace epub "urn:comment"; and -epub-comment: sample;. */
+			
+			@supports (-epub-hyphens: auto) and selector([data-epub-type]) and (background-image: url("data:image/svg+xml;charset=UTF-8,%3C%3Fxml%20version%3D%271.0%27%20encoding%3D%27UTF-8%27%3F%3E%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201%201%22%3E%3Cpath%20d%3D%22M0%200h1v1H0z%22%2F%3E%3C%2Fsvg%3E")){
+				section.local-css[data-epub-type~="chapter"]{
+					background-image: image-set(url("data:image/svg+xml;charset=UTF-8,%3C%3Fxml%20version%3D%271.0%27%20encoding%3D%27UTF-8%27%3F%3E%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201%201%22%3E%3Cpath%20d%3D%22M0%200h1v1H0z%22%2F%3E%3C%2Fsvg%3E") 1x, url("data:image/svg+xml;charset=UTF-8,%3C%3Fxml%20version%3D%271.0%27%20encoding%3D%27UTF-8%27%3F%3E%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%202%202%22%3E%3Cpath%20d%3D%22M0%200h2v2H0z%22%2F%3E%3C%2Fsvg%3E") 2x, url("/images/site-logo.svg") 3x);
+				}
+			}
+			
+			section.local-css:is([lang], [title="epub|type"]), article.local-css[data-epub-type]{
+				content: "epub|type; xml|lang; -epub-hyphens: auto; @namespace xml \"urn:literal\";";
+			}
+		</style>
+	</head>
+	<body>
+		<section class="core-css se-css" data-epub-type="titlepage frontmatter" id="titlepage">
+			<h1 data-epub-type="title">Unknown Novel</h1>
+			<p>By <b data-epub-type="z3998:author z3998:personal-name">Jane Austen</b>.</p>
+			<img alt="" data-epub-type="se:image.color-depth.black-on-transparent" src="data:image/svg+xml;charset=UTF-8,%3C%3Fxml%20version%3D%271.0%27%20encoding%3D%27UTF-8%27%3F%3E%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%202%202%22%3E%3Cpath%20d%3D%22M0%200h2v2H0z%22%2F%3E%3C%2Fsvg%3E"/>
+		</section>
+		<nav data-epub-type="toc" id="toc">
+			<h2 data-epub-type="title">Table of Contents</h2>
+			<ol>
+				<li>
+					<a href="#titlepage">Titlepage</a>
+				</li>
+				<li>
+					<a href="#imprint">Imprint</a>
+				</li>
+				<li>
+					<a data-epub-type="z3998:roman" href="#chapter-1">I</a>
+				</li>
+				<li>
+					<a href="#colophon">Colophon</a>
+				</li>
+				<li>
+					<a href="#uncopyright">Uncopyright</a>
+				</li>
+			</ol>
+		</nav>
+		<section class="core-css se-css" data-epub-type="imprint frontmatter" id="imprint">
+			<header>
+				<h2 data-epub-type="title">Imprint</h2>
+				<img alt="The Standard Ebooks logo." data-epub-type="se:image.color-depth.black-on-transparent z3998:publisher-logo" src="data:image/svg+xml;charset=UTF-8,%3C%3Fxml%20version%3D%271.0%27%20encoding%3D%27UTF-8%27%3F%3E%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201%201%22%3E%3Cpath%20d%3D%22M0%200h1v1H0z%22%2F%3E%3C%2Fsvg%3E"/>
+			</header>
+			<p>This ebook is the product of many hours of hard work by volunteers for <a href="https://standardebooks.org/">Standard Ebooks</a>, and builds on the hard work of other literature lovers made possible by the public domain.</p>
+			<p>This particular ebook is based on a transcription from <a href="https://www.gutenberg.org/ebooks/161">Project Gutenberg</a> and on digital scans from the <a href="https://archive.org/details/bub_gb_RtT0OLKFMHsC">Internet Archive</a>.</p>
+			<p>The source text and artwork in this ebook are believed to be in the United States public domain; that is, they are believed to be free of copyright restrictions in the United States. They may still be copyrighted in other countries, so users located outside of the United States must check their local laws before using this ebook. The creators of, and contributors to, this ebook dedicate their contributions to the worldwide public domain via the terms in the <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 Universal Public Domain Dedication</a>. For full license information, see the <a href="uncopyright">Uncopyright</a> at the end of this ebook.</p>
+			<p>Standard Ebooks is a volunteer-driven project that produces ebook editions of public domain literature using modern typography, technology, and editorial standards, and distributes them free of cost. You can download this and other ebooks carefully produced for true book lovers at <a href="https://standardebooks.org/">standardebooks.org</a>.</p>
+		</section>
+		<section class="core-css local-css" data-epub-type="chapter bodymatter z3998:fiction" id="chapter-1">
+			<h2 data-epub-type="z3998:ordinal z3998:roman">I</h2>
+			<p>We can assume that any instance of a point can be construed as a themeless fisherman. Framed in a different way, some picked shakes are thought of simply as crabs. Nowhere is it disputed that a dinner sees a modem as a warming customer. The zeitgeist contends that we can assume that any instance of a kenneth can be construed as an entranced belgian. A rotate is a gaumless debt.</p>
+		</section>
+		<section class="core-css se-css" data-epub-type="colophon backmatter" id="colophon">
+			<header>
+				<h2 data-epub-type="title">Colophon</h2>
+				<img alt="The Standard Ebooks logo." data-epub-type="se:image.color-depth.black-on-transparent z3998:publisher-logo" src="data:image/svg+xml;charset=UTF-8,%3C%3Fxml%20version%3D%271.0%27%20encoding%3D%27UTF-8%27%3F%3E%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%201%201%22%3E%3Cpath%20d%3D%22M0%200h1v1H0z%22%2F%3E%3C%2Fsvg%3E"/>
+			</header>
+			<p><i data-epub-type="se:name.publication.book">Unknown Novel</i><br/>
+			was published in <time>1810</time> by<br/>
+			<a href="https://en.wikipedia.org/wiki/Jane_Austen">Jane Austen</a>.</p>
+			<p>This ebook was produced for<br/>
+			<a href="https://standardebooks.org/">Standard Ebooks</a><br/>
+			by<br/>
+			<b>An Anonymous Volunteer</b>,<br/>
+			and is based on a transcription produced in <time>2010</time> by<br/>
+			<b class="name">An Anonymous Volunteer</b><br/>
+			for<br/>
+			<a href="https://www.gutenberg.org/ebooks/161">Project Gutenberg</a><br/>
+			and is based on digital scans from the<br/>
+			<a href="https://archive.org/details/bub_gb_RtT0OLKFMHsC">Internet Archive</a>.</p>
+			<p>The cover page is adapted from<br/>
+			<i data-epub-type="se:name.visual-art.painting">At the Mirror</i>,<br/>
+			a painting completed in <time>1827</time> by<br/>
+			<a href="https://en.wikipedia.org/wiki/Georg_Friedrich_Kersting">Georg Friedrich Kersting</a>.<br/>
+			The cover and title pages feature the<br/>
+			<b data-epub-type="se:name.visual-art.typeface">League Spartan</b> and <b data-epub-type="se:name.visual-art.typeface">Sorts Mill Goudy</b><br/>
+			typefaces created in <time>2014</time> and <time>2009</time> by<br/>
+			<a href="https://www.theleagueofmoveabletype.com/">The League of Moveable Type</a>.</p>
+			<p>The first edition of this ebook was released on<br/>
+			<time datetime="1900-01-01T00:00:00Z">January 1, 1900, 12:00 <abbr class="eoc">a.m.</abbr></time><br/>
+			You can check for updates to this ebook, view its revision history, or download it for different ereading systems at<br/>
+			<a href="https://standardebooks.org/ebooks/jane-austen/unknown-novel">standardebooks.org/ebooks/jane-austen/unknown-novel</a>.</p>
+			<p>The volunteer-driven Standard Ebooks project relies on readers like you to submit typos, corrections, and other improvements. Anyone can contribute at <a href="https://standardebooks.org/">standardebooks.org</a>.</p>
+		</section>
+		<section class="core-css se-css" data-epub-type="copyright-page backmatter" id="uncopyright">
+			<h2 data-epub-type="title">Uncopyright</h2>
+			<blockquote data-epub-type="z3998:verse">
+				<p>
+					<span>May you do good and not evil.</span>
+					<br/>
+					<span>May you find forgiveness for yourself and forgive others.</span>
+					<br/>
+					<span>May you share freely, never taking more than you give.</span>
+				</p>
+			</blockquote>
+			<p>Copyright pages exist to tell you that you <em>can’t</em> do something. Unlike them, this Uncopyright page exists to tell you that the writing and artwork in this ebook are believed to be in the United States public domain; that is, they are believed to be free of copyright restrictions in the United States. The United States public domain represents our collective cultural heritage, and items in it are free for anyone in the United States to do almost anything at all with, without having to get permission.</p>
+			<p>Copyright laws are different all over the world, and the source text or artwork in this ebook may still be copyrighted in other countries. If you’re not located in the United States, you must check your local laws before using this ebook. Standard Ebooks makes no representations regarding the copyright status of the source text or artwork in this ebook in any country other than the United States.</p>
+			<p>Non-authorship activities performed on items that are in the public domain⁠—so-called “sweat of the brow” work⁠—don’t create a new copyright. That means that nobody can claim a new copyright on an item that is in the public domain for, among other things, work like digitization, markup, or typography. Regardless, the contributors to this ebook release their contributions under the terms in the <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0 Universal Public Domain Dedication</a>, thus dedicating to the worldwide public domain all of the work they’ve done on this ebook, including but not limited to metadata, the titlepage, imprint, colophon, this Uncopyright, and any changes or enhancements to, or markup on, the original text and artwork. This dedication doesn’t change the copyright status of the source text or artwork. We make this dedication in the interest of enriching our global cultural heritage, to promote free and libre culture around the world, and to give back to the unrestricted culture that has given all of us so much.</p>
+		</section>
+	</body>
+</html>
+

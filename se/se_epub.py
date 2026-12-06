@@ -24,7 +24,7 @@ from natsort import natsorted
 import regex
 import rich.markup
 import tinycss2
-from tinycss2.ast import AtRule, Node, ParseError, QualifiedRule
+from tinycss2.ast import AtRule, Comment, CurlyBracketsBlock, Declaration, FunctionBlock, IdentToken, LiteralToken, Node, ParenthesesBlock, ParseError, QualifiedRule, SquareBracketsBlock, StringToken, URLToken, WhitespaceToken
 
 import se
 import se.css
@@ -994,81 +994,145 @@ class SeEpub:
 			for img in section.xpath("//img[starts-with(@src, '../images/')]"):
 				img.set_attr("src", get_image_url(self.content_path / img.get_attr("src").replace("../", "")))
 
-	def _scope_recompose_css_selector(self, selector: str, css_class: str) -> str:
+	def _scope_recompose_css_selectors(self, tokens: list[Node], css_class: str) -> list[Node]:
 		"""
-		Prefix a selector with the stylesheet scoping class used during recomposition.
+		Scope each selector using the class associated with its source stylesheet.
 		"""
+		class_selector = tinycss2.tokenizer.parse_component_value_list(f".{css_class}")
+		scoped: list[Node] = []
 
-		selector = selector.strip()
+		for selector in se.css.split_selector_list(tokens):
+			while selector and isinstance(selector[0], WhitespaceToken):
+				selector = selector[1:]
+			while selector and isinstance(selector[-1], WhitespaceToken):
+				selector.pop()
+			if not selector:
+				continue
 
-		if not selector:
-			return selector
+			if scoped:
+				scoped.extend([LiteralToken(0, 0, ","), WhitespaceToken(0, 0, " ")])
 
-		if selector == "body":
-			return f".{css_class}"
+			# The ebook body is represented by the section bearing the stylesheet class.
+			if isinstance(selector[0], IdentToken) and selector[0].lower_value == "body":
+				if len(selector) == 1:
+					scoped.extend(class_selector)
+					continue
+				if isinstance(selector[1], WhitespaceToken) or (isinstance(selector[1], LiteralToken) and selector[1].value == ">"):
+					start = 1
+					while isinstance(selector[start], WhitespaceToken):
+						start += 1
+					combinator = selector[start]
+					if isinstance(combinator, LiteralToken) and combinator.value == ">":
+						start += 1
+						while start < len(selector) and isinstance(selector[start], WhitespaceToken):
+							start += 1
+					selector = selector[start:]
 
-		selector = regex.sub(r"^body\s*>\s*", "", selector)
-		selector = regex.sub(r"^body\s+", "", selector)
-
-		if regex.match(r"^(section|article)(?=$|[#\.\[:\s>+~])", selector):
-			return regex.sub(r"^(section|article)", rf"\1.{css_class}", selector, count=1)
-
-		return f".{css_class} {selector}"
-
-	def _scope_recompose_css_selectors(self, selectors: str, css_class: str) -> str:
-		"""
-		Prefix each selector in a selector list with the stylesheet scoping class.
-		"""
-
-		current_selector = ""
-		depth = 0
-		quote = ""
-		scoped_selectors: list[str] = []
-
-		for character in selectors:
-			if quote:
-				current_selector += character
-				if character == quote:
-					quote = ""
-			elif character in ("'", '"'):
-				current_selector += character
-				quote = character
-			elif character in ("(", "["):
-				current_selector += character
-				depth += 1
-			elif character in (")", "]"):
-				current_selector += character
-				depth -= 1
-			elif character == "," and depth == 0:
-				scoped_selectors.append(self._scope_recompose_css_selector(current_selector, css_class))
-				current_selector = ""
+			if selector and isinstance(selector[0], IdentToken) and selector[0].lower_value in ("section", "article") and (len(selector) == 1 or not isinstance(selector[1], LiteralToken) or selector[1].value != "|"):
+				scoped.extend(selector[:1] + class_selector + selector[1:])
 			else:
-				current_selector += character
+				scoped.extend(class_selector + [WhitespaceToken(0, 0, " ")] + selector)
 
-		if current_selector:
-			scoped_selectors.append(self._scope_recompose_css_selector(current_selector, css_class))
+		return scoped
 
-		return ", ".join(scoped_selectors)
-
-	def _scope_recompose_css_tokens(self, tokens: list[Node], css_class: str) -> str:
+	def _embed_recompose_css_images(self, tokens: list[Node], get_image_url: Callable[[Path], str]) -> None:
 		"""
-		Return CSS serialized from parsed tokens after scoping qualified-rule selectors.
+		Replace local image URLs in CSS values with placeholders for deferred embedding.
 		"""
+		for index, token in enumerate(tokens):
+			url: URLToken | StringToken | None = None
+			if isinstance(token, URLToken):
+				url = token
+			elif isinstance(token, FunctionBlock):
+				if token.lower_name == "url":
+					arguments = [argument for argument in token.arguments if not isinstance(argument, (WhitespaceToken, Comment))]
+					if len(arguments) == 1 and isinstance(arguments[0], StringToken):
+						url = arguments[0]
+				else:
+					self._embed_recompose_css_images(token.arguments, get_image_url)
+			elif isinstance(token, (CurlyBracketsBlock, ParenthesesBlock, SquareBracketsBlock)):
+				self._embed_recompose_css_images(token.content, get_image_url)
 
-		output = ""
+			if url is None:
+				continue
 
+			# External URLs, fragments, and missing site assets must keep their original references.
+			try:
+				parts = urlsplit(url.value)
+			except ValueError:
+				continue
+			if parts.scheme or parts.netloc or parts.query or parts.fragment or Path(parts.path).suffix.lower() not in (".svg", ".png", ".jpg"):
+				continue
+			try:
+				placeholder = get_image_url(self.content_path / unquote(parts.path).replace("../", "").lstrip("/"))
+			except FileNotFoundError:
+				continue
+			tokens[index] = FunctionBlock(token.source_line, token.source_column, "url", [StringToken(url.source_line, url.source_column, placeholder, f'"{placeholder}"')])
+
+	def _convert_recompose_css_attributes(self, tokens: list[Node]) -> None:
+		"""
+		Update namespaced attribute selectors to match their HTML5 counterparts.
+		"""
+		html_attributes = {("epub", "type"): "data-epub-type", ("xml", "lang"): "lang"}
 		for token in tokens:
-			if isinstance(token, ParseError):
-				raise se.InvalidCssException(token.message)
+			if isinstance(token, SquareBracketsBlock):
+				attribute = [part for part in token.content if not isinstance(part, (WhitespaceToken, Comment))]
+				if len(attribute) < 3 or not isinstance(attribute[0], IdentToken) or not isinstance(attribute[1], LiteralToken) or attribute[1].value != "|" or not isinstance(attribute[2], IdentToken):
+					continue
+				html_name = html_attributes.get((attribute[0].value, attribute[2].value))
+				if html_name is not None:
+					start = token.content.index(attribute[0])
+					end = token.content.index(attribute[2]) + 1
+					token.content[start:end] = [IdentToken(attribute[0].source_line, attribute[0].source_column, html_name)]
+			elif isinstance(token, FunctionBlock):
+				self._convert_recompose_css_attributes(token.arguments)
+			elif isinstance(token, ParenthesesBlock):
+				self._convert_recompose_css_attributes(token.content)
 
-			if isinstance(token, QualifiedRule):
-				selectors = tinycss2.serializer.serialize(token.prelude).strip()
-				output += self._scope_recompose_css_selectors(selectors, css_class) + "{" + tinycss2.serializer.serialize(token.content) + "}"
-			elif isinstance(token, AtRule) and token.content is not None and token.lower_at_keyword in ("container", "media", "supports"):
-				rules = tinycss2.parser.parse_rule_list(token.content, skip_comments=False, skip_whitespace=False)
-				output += "@" + token.lower_at_keyword + " " + tinycss2.serializer.serialize(token.prelude).strip() + "{" + self._scope_recompose_css_tokens(rules, css_class) + "}"
-			else:
-				output += tinycss2.serializer.serialize([token])
+	def _recompose_css_rules(self, rules: list[Node], css_class: str | None = None, get_image_url: Callable[[Path], str] | None = None, html5: bool = False) -> list[Node]:
+		"""
+		Transform parsed CSS rules and declarations for the recomposed ebook.
+		"""
+		output: list[Node] = []
+		for rule in rules:
+			if isinstance(rule, ParseError):
+				raise se.InvalidCssException(rule.message)
+
+			if isinstance(rule, Declaration):
+				# Minimum heights and EPUB-specific properties are unnecessary in the browser.
+				if rule.lower_name == "min-height" or rule.lower_name.startswith("-epub-"):
+					if output and isinstance(output[-1], WhitespaceToken):
+						output.pop()
+					continue
+				if get_image_url is not None:
+					self._embed_recompose_css_images(rule.value, get_image_url)
+
+			if isinstance(rule, (AtRule, QualifiedRule)):
+				if isinstance(rule, AtRule) and get_image_url is not None:
+					self._embed_recompose_css_images(rule.prelude, get_image_url)
+				if html5:
+					self._convert_recompose_css_attributes(rule.prelude)
+				if isinstance(rule, QualifiedRule) and css_class is not None:
+					rule.prelude = self._scope_recompose_css_selectors(rule.prelude, css_class)
+
+				if rule.content is not None:
+					items = tinycss2.parser.parse_blocks_contents(rule.content)
+					if not any(isinstance(item, ParseError) for item in items):
+						# Only grouping rules inherit the stylesheet class. Keyframe selectors are percentages.
+						child_class = None
+						if isinstance(rule, AtRule) and rule.lower_at_keyword in ("container", "media", "supports"):
+							child_class = css_class
+							if css_class is not None:
+								rule.at_keyword = rule.lower_at_keyword
+								if rule.prelude and isinstance(rule.prelude[0], WhitespaceToken):
+									rule.prelude.pop(0)
+								if rule.prelude and isinstance(rule.prelude[-1], WhitespaceToken):
+									rule.prelude.pop()
+								rule.prelude.insert(0, WhitespaceToken(0, 0, " "))
+						items = self._recompose_css_rules(items, child_class, get_image_url, html5)
+						rule.content = tinycss2.tokenizer.parse_component_value_list(tinycss2.serializer.serialize(items))
+
+			output.append(rule)
 
 		return output
 
@@ -1101,7 +1165,7 @@ class SeEpub:
 			raise se.InvalidSeEbookException("Couldn’t determine ebook title.") from ex
 
 		css = ""
-		namespaces: list[str] = []
+		namespaces: dict[str, bool] = {}
 		css_filenames: list[Path] = []
 		css_classes_by_file_path: dict[Path, list[str]] = {}
 
@@ -1111,7 +1175,7 @@ class SeEpub:
 			css_classes_by_file_path[file_path] = []
 
 			for node in dom.xpath("/html/head/link[re:test(@rel, '\\bstylesheet\\b') and @href]"):
-				href = regex.sub(r"[?#].*$", "", node.get_attr("href"))
+				href = urlsplit(node.get_attr("href")).path
 				css_filename = (file_path.parent / href).resolve()
 
 				if css_filename not in css_filenames:
@@ -1147,51 +1211,28 @@ class SeEpub:
 
 			return placeholder
 
-		# Now recompose the CSS.
+		# Parse each stylesheet before hoisting namespaces and transforming its rules.
 		for filepath in css_filenames:
-			file_css = self.get_file(filepath)
+			rules: list[Node] = []
+			for rule in tinycss2.parser.parse_stylesheet(self.get_file(filepath)):
+				if isinstance(rule, AtRule):
+					if rule.lower_at_keyword == "charset":
+						continue
+					if rule.lower_at_keyword == "namespace":
+						prelude = [token for token in rule.prelude if not isinstance(token, (WhitespaceToken, Comment))]
+						namespaces[tinycss2.serializer.serialize([rule])] = bool(prelude and isinstance(prelude[0], IdentToken) and prelude[0].value in ("epub", "xml"))
+						continue
+				rules.append(rule)
 
-			namespaces += regex.findall(r"@namespace.+?;", file_css)
-
-			file_css = regex.sub(r"\s*@(charset|namespace).+?;\s*", "\n", file_css).strip()
-
-			# Defer embedding CSS images until after formatting, unless relative image URLs were requested.
-			if not use_image_files:
-				for image in regex.finditer(pattern=r"""url\("(.+?\.(?:svg|png|jpg))"\)""", string=file_css):
-					url = image.captures(1)[0].replace("../", "")
-					url = regex.sub(r"^/", "", url)
-					try:
-						data_url = get_image_placeholder(self.content_path / url)
-						file_css = file_css.replace(image.group(0), f"""url("{data_url}")""")
-					except FileNotFoundError:
-						# If the file isn't found, continue silently.
-						# File may not be found for example in `web.css`, which points to an image on the web server, not in the ebook.
-						pass
-
-			if not extra_css_file or filepath != extra_css_file:
-				tokens = tinycss2.parser.parse_stylesheet(file_css, skip_comments=False, skip_whitespace=False)
-				file_css = self._scope_recompose_css_tokens(tokens, se.formatting.make_url_safe(filepath.name))
-
-			css = css + f"\n\n\n/* {filepath.name} */\n" + file_css
+			css_class = None
+			if filepath != extra_css_file:
+				css_class = se.formatting.make_url_safe(filepath.name)
+			image_url = None if use_image_files else get_image_placeholder
+			file_css = tinycss2.serializer.serialize(self._recompose_css_rules(rules, css_class, image_url))
+			css += f"\n\n\n/* {filepath.name} */\n" + file_css.strip()
 
 		css = css.strip()
-
-		namespaces = sorted(list(set(namespaces)), reverse=True)
-
-		if namespaces:
-			css = "\n" + css
-
-			for namespace in namespaces:
-				css = namespace + "\n" + css
-
-		css = "\t\t\t".join(css.splitlines(True)) + "\n"
-
-		# Remove `min-height` from CSS since it doesn't really apply to the single page format.
-		# It occurs at least in `se.css`.
-		css = regex.sub(r"\s*min-height: [^;]+?;", "", css)
-
-		# Remove `-epub-*` CSS as it's invalid in a browser context.
-		css = regex.sub(r"\s*\-epub\-[^;]+?;", "", css)
+		namespace_css = "\n".join(sorted(namespaces))
 
 		output_xhtml = f"<?xml version=\"1.0\" encoding=\"utf-8\"?><html xmlns=\"http://www.w3.org/1999/xhtml\" xmlns:epub=\"http://www.idpf.org/2007/ops\" epub:prefix=\"z3998: http://www.daisy.org/z3998/2012/vocab/structure/, se: https://standardebooks.org/vocab/1.0\" xml:lang=\"{self.language}\"><head><meta charset=\"utf-8\"/><title>{title}</title><style/></head><body></body></html>"
 		output_dom = se.formatting.EasyXmlTree(output_xhtml)
@@ -1199,7 +1240,7 @@ class SeEpub:
 
 		# Iterate over spine items in order and recompose them into our output.
 		# Reuse parsed rules within this recomposition without retaining them in the global stylesheet cache.
-		css_rules = se.css.parse_rules(css)
+		css_rules = se.css.parse_rules(namespace_css + "\n" + css)
 		needs_wrapper_css = False
 		for file_path in self.spine_file_paths:
 			dom = self.get_dom(file_path)
@@ -1234,11 +1275,6 @@ class SeEpub:
 		# Remove `data-parent` attributes.
 		for node in output_dom.xpath("//*[@data-parent]"):
 			node.remove_attr("data-parent")
-
-		# Did we add wrappers? If so add the CSS.
-		# We also have to give the wrapper a height, because it may have siblings that were recomposed in from other files.
-		if needs_wrapper_css:
-			css = css + "\n\t\t\t.positioning-wrapper{\n\t\t\t\tposition: relative; height: 100vh;\n\t\t\t}\n"
 
 		# Add the ToC after the titlepage.
 		toc_dom = self.get_dom(self.toc_path)
@@ -1289,31 +1325,34 @@ class SeEpub:
 		# All done, clean the output.
 		output_xhtml = se.formatting.format_xhtml(output_xhtml)
 
-		# Insert our CSS. We do this after `clean` because `clean` will escape `>` in the CSS.
-		output_xhtml = regex.sub(r"<style/>", "<style><![CDATA[\n\t\t\t" + css + "\t\t]]></style>", output_xhtml)
-
 		if output_xhtml5:
-			output_xhtml = output_xhtml.replace("\t\t<style/>\n", "")
-
-			# Re-add a `doctype`.
 			output_xhtml = output_xhtml.replace("<?xml version=\"1.0\" encoding=\"utf-8\"?>", "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!DOCTYPE html>")
 		else:
-			# Remove XML declaration and re-add the doctype.
+			# Convert CSS selectors separately from the XHTML to preserve literal text and comments.
+			rules = tinycss2.parser.parse_stylesheet(css)
+			css = tinycss2.serializer.serialize(self._recompose_css_rules(rules, html5=True))
+			namespace_css = "\n".join(sorted(namespace for namespace, ebook_only in namespaces.items() if not ebook_only))
+
 			output_xhtml = regex.sub(r"<\?xml.+?\?>", "<!DOCTYPE html>", output_xhtml)
-
-			# Remove `CDATA`.
-			output_xhtml = output_xhtml.replace("<![CDATA[", "")
-			output_xhtml = output_xhtml.replace("]]>", "")
-
-			# Make some replacements for HTML5 compatibility.
-			output_xhtml = output_xhtml.replace("epub|type", "data-epub-type")
-			output_xhtml = output_xhtml.replace("xml|lang", "lang")
 			output_xhtml = regex.sub(r" xmlns.+?=\".+?\"", "", output_xhtml)
-			output_xhtml = regex.sub(r"@namespace (epub|xml).+?\s+", "", output_xhtml)
 
-			# The Nu HTML5 Validator barfs if non-void elements are self-closed (like `<td/>`).
-			# Try to un-self-close them for HTML5 output.
+			# The Nu HTML5 Validator requires these non-void elements to have end tags.
 			output_xhtml = regex.sub(r"<(colgroup|td|th|span)( [^/>]*?)?/>", r"<\1\2></\1>", output_xhtml)
+
+		if namespace_css:
+			css = namespace_css + "\n\n" + css
+		css = "\t\t\t".join(css.splitlines(keepends=True)) + "\n"
+
+		# Give wrappers a height because they may have siblings recomposed from other files.
+		if needs_wrapper_css:
+			css += "\n\t\t\t.positioning-wrapper{\n\t\t\t\tposition: relative; height: 100vh;\n\t\t\t}\n"
+
+		# Insert the CSS after formatting the markup so the formatter cannot escape CSS syntax.
+		if output_xhtml5:
+			css = "<![CDATA[\n\t\t\t" + css.replace("]]>", "]]]]><![CDATA[>") + "\t\t]]>"
+		else:
+			css = "\n\t\t\t" + css + "\t\t"
+		output_xhtml = output_xhtml.replace("<style/>", "<style>" + css + "</style>", 1)
 
 		# Expand one image at a time after all formatting and compatibility replacements are complete.
 		if not image_paths:
