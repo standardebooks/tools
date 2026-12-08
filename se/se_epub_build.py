@@ -1517,6 +1517,7 @@ def _build_kobo_process_xhtml(work_kepub: 'SeEpub', file_path: Path) -> None:
 		node.lxml_element.tag = "se-span"
 
 	# Change `noteref` to `endnote` so that popup endnotes work in Kobo. Kobo doesn't understand `noteref`, only `endnote`.
+	# Note that there are *many* endnote-related bugs in Kobo, not least of which is that a file that is referenced more than once in the ToC won't show popup endnotes. See <https://standardebooks.org/ebooks/willa-cather/shadows-on-the-rock>.
 	for node in dom.xpath("/html/body//a[contains(@epub:type, 'noteref')]"):
 		node.set_attr("epub:type", node.get_attr("epub:type") + " endnote")
 
