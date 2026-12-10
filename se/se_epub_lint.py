@@ -4169,11 +4169,12 @@ def lint(self: 'SeEpub', skip_lint_ignore: bool, allowed_messages: list[str] | N
 
 			try:
 				with open(lint_ignore_path, "rb") as file:
-					se.read_utf8(file)
+					lint_ignore_xml = se.read_utf8(file)
 					file.seek(0)
 					dom = etree.parse(file)
 				relaxng.assertValid(dom)
-				lint_ignore_dom = EasyXmlTree(dom)
+				# Parse the original bytes so source line numbers include the XML declaration.
+				lint_ignore_dom = EasyXmlTree(lint_ignore_xml)
 			except se.InvalidEncodingException:
 				raise
 			except Exception as ex:
