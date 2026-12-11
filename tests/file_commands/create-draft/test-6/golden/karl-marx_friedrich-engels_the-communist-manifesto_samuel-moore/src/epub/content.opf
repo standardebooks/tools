@@ -31,9 +31,9 @@
 		<dc:title id="title">The Communist Manifesto</dc:title>
 		<meta property="file-as" refines="#title">Communist Manifesto, The</meta>
 		<dc:subject id="subject-1">SUBJECT_1</dc:subject>
-		<dc:subject id="subject-2">SUBJECT_2</dc:subject>
 		<meta property="authority" refines="#subject-1">LCSH</meta>
 		<meta property="term" refines="#subject-1">SUBJECT_1_LCSH_ID</meta>
+		<dc:subject id="subject-2">SUBJECT_2</dc:subject>
 		<meta property="authority" refines="#subject-2">LCSH</meta>
 		<meta property="term" refines="#subject-2">SUBJECT_2_LCSH_ID</meta>
 		<meta property="schema:genre">TAG</meta>
