@@ -576,6 +576,7 @@ def modernize_spelling(xhtml: str) -> str:
 	xhtml = regex.sub(r"Mahomet", r"Muhammad", xhtml)				# Mahomet -> Muhammad
 	xhtml = regex.sub(r"M[ao]hommed", r"Muhammad", xhtml)		        	# Mahommed -> Muhammad
 	xhtml = regex.sub(r"Michael[\- ]?[Aa]ngelo", r"Michelangelo", xhtml)		# Michael Angelo -> Michelangelo
+	xhtml = regex.sub(r"Melchi[sz][ieé]de(ch?|c?k)\b", "Melchizedek", xhtml)	# Normalize various spellings of Melchizedek
 	xhtml = regex.sub(r"Moliere", r"Molière", xhtml)				# Moliere -> Molière
 	xhtml = regex.sub(r"Moslem(s?)\b", r"Muslim\1", xhtml)				# Moslem -> Muslim, but stop at a word break for `Moslemin`, a rare word that has no modern spelling equivalent
 	xhtml = regex.sub(r"\bPekin\b", r"Peking", xhtml)				# Pekin -> Peking
