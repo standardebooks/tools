@@ -2057,20 +2057,20 @@ def build(self: 'SeEpub', run_epubcheck: bool, check_only: bool, build_kobo: boo
 	# Check for some required tools.
 	run_ace = False
 	if run_epubcheck:
-		java_present = True
-		if not shutil.which("java"):
-			java_present = False
-		# Mac Big Sur+ has a "dummy" `/usr/bin/java`; test `-version` to see if Java is really installed.
-		elif sys.platform == "darwin":
-			try:
-				java_check = subprocess.run(["java", "-version"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, check=False)
-				if java_check.stderr.decode().find("Unable to locate") >= 0:
-					java_present = False
-			except Exception:
-				java_present = False
+		# Checking the version also catches the macOS Java launcher when no runtime is installed.
+		try:
+			java_check = subprocess.run(["java", "-version"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace", check=True)
+		except (OSError, subprocess.CalledProcessError) as ex:
+			raise se.MissingDependencyException(f"Couldn’t run [command]java[/]. Is Java {se.MINIMUM_REQUIRED_JAVA_VERSION} or newer installed?") from ex
 
-		if not java_present:
-			raise se.MissingDependencyException("Couldn’t locate [command]java[/]. Is it installed?")
+		# Older releases use a version string like "1.8.0_402".
+		java_version = regex.search(r'\bversion "(?:1\.)?([0-9]+)(?=[.+"-])', java_check.stdout)
+		if not java_version:
+			raise se.MissingDependencyException(f"Couldn’t determine the [command]java[/] version. Java {se.MINIMUM_REQUIRED_JAVA_VERSION} or newer is required.")
+
+		java_major_version = int(java_version[1])
+		if java_major_version < se.MINIMUM_REQUIRED_JAVA_VERSION:
+			raise se.MissingDependencyException(f"Java {se.MINIMUM_REQUIRED_JAVA_VERSION} or newer is required, but [command]java[/] reports Java {java_major_version}.")
 
 		if shutil.which("ace"):
 			run_ace = True
