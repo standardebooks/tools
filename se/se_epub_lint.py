@@ -194,6 +194,7 @@ UNUSEDvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
 "f-005", ""
 "f-006", ""
 "f-014", ""
+"f-020", "File not listed in manifest."
 
 METADATA
 "m-001", "Non-canonical Faded Page URL. Expected: [url]https://www.fadedpage.com/showbook.php?pid=<BOOK-ID>[/]."
@@ -1541,6 +1542,23 @@ def files_not_in_spine(self: 'SeEpub') -> set[Path]:
 	xhtml_files = set(self.content_path.glob("**/*.xhtml"))
 	spine_files = set(self.spine_file_paths + [self.toc_path])
 	return xhtml_files.difference(spine_files)
+
+def files_not_in_manifest(self: 'SeEpub') -> set[Path]:
+	"""
+	Check the manifest against the actual files.
+
+	INPUTS
+	None.
+
+	OUTPUTS
+	Set of files not in the manifest (typically an empty set).
+	"""
+	all_files = set(self.epub_root_path.glob("**/*"))
+	manifest_files = [
+		self.content_path / x.get_attr('href')
+		for x in self.metadata_dom.xpath("/package/manifest/item")
+	]
+	return all_files.difference(manifest_files)
 
 def css_pseudo_selectors(tokens: list[Node]) -> list[tuple[str, int]]:
 	"""
@@ -4189,6 +4207,12 @@ def lint(self: 'SeEpub', skip_lint_ignore: bool, allowed_messages: list[str] | N
 	if missing_spine_files:
 		for missing_spine_file in missing_spine_files:
 			messages.append(LintMessage("f-007", "File not listed in [xml]<spine>[/].", se.MESSAGE_TYPE_ERROR, missing_spine_file))
+
+	# Check that the manifest mentions all files in the book.
+	missing_manifest_files = files_not_in_manifest(self)
+	if missing_manifest_files:
+		for missing_manifest_file in missing_manifest_files:
+			messages.append(LintMessage("f-020", "File not listed in manifest.", se.MESSAGE_TYPE_ERROR, missing_manifest_file))
 
 	# Get the ebook language for later use.
 	try:
