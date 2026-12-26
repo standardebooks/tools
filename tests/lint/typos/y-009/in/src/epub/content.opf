@@ -54,8 +54,8 @@
 		<meta property="file-as" refines="#author">Austen, Jane</meta>
 		<link href="https://en.wikipedia.org/wiki/Jane_Austen" refines="#author" rel="schema:sameAs"/>
 		<link href="https://id.loc.gov/authorities/names/n79032879.html" refines="#author" rel="schema:sameAs"/>
-		<meta property="role" refines="#author" scheme="marc:relators">aut</meta>
 		<meta property="role" refines="#author" scheme="marc:relators">ann</meta>
+		<meta property="role" refines="#author" scheme="marc:relators">aut</meta>
 		<dc:contributor id="artist">Georg Friedrich Kersting</dc:contributor>
 		<meta property="file-as" refines="#artist">Kersting, Georg Friedrich</meta>
 		<link href="https://en.wikipedia.org/wiki/Georg_Friedrich_Kersting" refines="#artist" rel="schema:sameAs"/>
