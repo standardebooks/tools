@@ -1553,22 +1553,24 @@ def _files_not_in_manifest(self: 'SeEpub') -> set[Path]:
 	OUTPUTS
 	Set of files not in the manifest (typically an empty set).
 	"""
-	# Files that are present in the EPUB but need not be mentioned in
-	# the manifest.
-	SPECIAL_FILES = set(
-		[self.content_path / self.metadata_file_path,
+
+	# Files that are present in the EPUB but need not be mentioned in the manifest.
+	ignored_files = set(
+		[self.metadata_file_path,
 		 self.epub_root_path / "META-INF" / "container.xml",
 		 self.epub_root_path / "mimetype"]
 	)
-	all_files = set(
-		[x for x in self.epub_root_path.glob("**/*")
-		 if x not in SPECIAL_FILES and not os.path.isdir(x)
-		 ]
-	)
+
+	all_files = {
+		x for x in self.epub_root_path.glob("**/*")
+		if x not in ignored_files and not os.path.isdir(x)
+	}
+
 	manifest_files = [
 		self.content_path / x.get_attr('href')
 		for x in self.metadata_dom.xpath("/package/manifest/item")
 	]
+
 	return all_files.difference(manifest_files)
 
 def css_pseudo_selectors(tokens: list[Node]) -> list[tuple[str, int]]:
@@ -4221,7 +4223,7 @@ def lint(self: 'SeEpub', skip_lint_ignore: bool, allowed_messages: list[str] | N
 
 	# Check that the manifest mentions all files in the book.
 	for missing_manifest_file in _files_not_in_manifest(self):
-			messages.append(LintMessage("f-005", "File not listed in manifest.", se.MESSAGE_TYPE_ERROR, missing_manifest_file))
+		messages.append(LintMessage("f-005", "File not listed in manifest.", se.MESSAGE_TYPE_ERROR, missing_manifest_file))
 
 	# Get the ebook language for later use.
 	try:

@@ -107,10 +107,10 @@ class SeEpub:
 	"""
 
 	path: Path = Path() # The path to the base of the ebook repo, i.e., a folder containing `./images/` and `./src/`.
-	epub_root_path = Path() # The path to the epub source root, i.e. `self.path / src`.
-	content_path: Path = Path() # The path to the epub content base, i.e. `self.epub_root_path / epub`.
-	metadata_file_path: Path = Path() # The path to the metadata file, i.e. `self.content_path / content.opf`.
-	toc_path: Path = Path()  # The path to the ToC file, i.e. `self.content_path / toc.xhtml`.
+	epub_root_path = Path() # The path to the epub source root, e.g. `self.path / src`.
+	content_path: Path = Path() # The path to the epub content base, e.g. `self.epub_root_path / epub`.
+	metadata_file_path: Path = Path() # The path to the metadata file, e.g. `self.content_path / content.opf`.
+	toc_path: Path = Path()  # The path to the ToC file, e.g. `self.content_path / toc.xhtml`.
 	glossary_search_key_map_path = None # The path to the glossary search key map, or `None` if there isn't one.
 	identifier: str|None = None
 	local_css = ""
