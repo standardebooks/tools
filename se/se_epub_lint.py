@@ -178,6 +178,7 @@ FILESYSTEM
 "f-002", "Missing expected file or directory."
 "f-003", "File doesn’t match template."
 "f-004", "MusicXML files must end in [path].musicxml[/]."
+"f-005", "File not listed in manifest."
 "f-007", "File not listed in [xml]<spine>[/]."
 "f-008", "Filename isn’t URL-safe."
 "f-009", "Illegal leading [text]0[/] in filename."
@@ -191,9 +192,9 @@ FILESYSTEM
 "f-018", "Image greater than 4,000,000 pixels square in dimension."
 "f-019", "[path].png[/] file without transparency. [hint]Hint: If an image doesn’t have transparency, it should be saved as a [path].jpg[/].[/hint]"
 UNUSEDvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv
-"f-005", ""
 "f-006", ""
 "f-014", ""
+
 
 METADATA
 "m-001", "Non-canonical Faded Page URL. Expected: [url]https://www.fadedpage.com/showbook.php?pid=<BOOK-ID>[/]."
@@ -1541,6 +1542,34 @@ def files_not_in_spine(self: 'SeEpub') -> set[Path]:
 	xhtml_files = set(self.content_path.glob("**/*.xhtml"))
 	spine_files = set(self.spine_file_paths + [self.toc_path])
 	return xhtml_files.difference(spine_files)
+
+def _files_not_in_manifest(self: 'SeEpub') -> set[Path]:
+	"""
+	Check the manifest against the actual files.
+
+	INPUTS
+	None.
+
+	OUTPUTS
+	Set of files not in the manifest (typically an empty set).
+	"""
+	# Files that are present in the EPUB but need not be mentioned in
+	# the manifest.
+	SPECIAL_FILES = set(
+		[self.content_path / self.metadata_file_path,
+		 self.epub_root_path / "META-INF" / "container.xml",
+		 self.epub_root_path / "mimetype"]
+	)
+	all_files = set(
+		[x for x in self.epub_root_path.glob("**/*")
+		 if x not in SPECIAL_FILES and not os.path.isdir(x)
+		 ]
+	)
+	manifest_files = [
+		self.content_path / x.get_attr('href')
+		for x in self.metadata_dom.xpath("/package/manifest/item")
+	]
+	return all_files.difference(manifest_files)
 
 def css_pseudo_selectors(tokens: list[Node]) -> list[tuple[str, int]]:
 	"""
@@ -4189,6 +4218,10 @@ def lint(self: 'SeEpub', skip_lint_ignore: bool, allowed_messages: list[str] | N
 	if missing_spine_files:
 		for missing_spine_file in missing_spine_files:
 			messages.append(LintMessage("f-007", "File not listed in [xml]<spine>[/].", se.MESSAGE_TYPE_ERROR, missing_spine_file))
+
+	# Check that the manifest mentions all files in the book.
+	for missing_manifest_file in _files_not_in_manifest(self):
+			messages.append(LintMessage("f-005", "File not listed in manifest.", se.MESSAGE_TYPE_ERROR, missing_manifest_file))
 
 	# Get the ebook language for later use.
 	try:
