@@ -20,7 +20,7 @@ if TYPE_CHECKING:
 	from se.se_epub_build import BuildMessage # Import under type checking guard to prevent circular import error.
 
 
-VERSION = "4.1.1"
+VERSION = "4.1.2"
 MINIMUM_REQUIRED_JAVA_VERSION = 17
 MESSAGE_INDENT = "    "
 COLOR_OUTPUT = False

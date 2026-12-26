@@ -1,3 +1,73 @@
+# 4.1.2
+
+## General
+
+- Don't re-parse stylesheets on every invocation
+
+- Lazy load some imports to improve performance
+
+## build
+
+- Flush DOMs earlier to improve memory usage
+
+- Also check Java version before starting
+
+## clean
+
+- Correctly format `@supports selector()` blocks
+
+## compare-versions
+
+- Greatly improve performance by avoiding a large loop over all pixels to determine a difference
+
+- Improve performance when `--no-images` flag is used
+
+- Don't render every chapter if it's unchanged, unless a shared resource is changed
+
+- Use Firefox-native full screen capture
+
+## create-draft
+
+- Fix order of `<dc:subject>` in new drafts
+
+## lint
+
+- Add `list-style-position` as allowed CSS property
+
+- Add `inline` to ignored classes
+
+- Add c-030, illegal CSS function
+
+- Add s-099, century not written with numeric ordinals
+
+- Add s-109, BCE/CE in colophon
+
+- Add m-072, translator found but no translation year in colophon
+
+- Add t-079, `The` in italics for newspaper title
+
+- Improve t-079
+
+- Fix off-by-one bug when parsing `se-lint-ignore.xml`
+
+- Add f-005, file missing from manifest. Thanks to Leonard Richardson
+
+## modernize-spelling
+
+- Fix `maneuver` regex
+
+- Various additions
+
+## recompose-epub
+
+- Use iterator and defer image insertion to improve memory usage and performance
+
+- Parse CSS instead of using regex to work around new, more complex boilerplate
+
+## word-count
+
+- Performance improvements
+
 # 4.1.1
 
 ## General
