@@ -2135,8 +2135,9 @@ def build(self: 'SeEpub', run_epubcheck: bool, check_only: bool, build_kobo: boo
 
 		shutil.rmtree(work_compatible_epub_dir / ".git", ignore_errors=True)
 
-		# We may have a `.gitignore` file in the epub root if this is a white-label epub. If so, remove it before continuing.
+		# We may have a `.gitignore` or `se-lint-ignore.xml` file in the epub root if this is a white-label epub. If so, remove it before continuing.
 		(work_compatible_epub_dir / ".gitignore").unlink(True)
+		(work_compatible_epub_dir / "se-lint-ignore.xml").unlink(True)
 
 		# Clean up old output files if any.
 		(output_dir / f"thumbnail_{asin}_EBOK_portrait.jpg").unlink(True)
