@@ -1561,10 +1561,19 @@ def _files_not_in_manifest(self: 'SeEpub') -> set[Path]:
 		 self.epub_root_path / "mimetype"]
 	)
 
-	all_files = {
-		x for x in self.epub_root_path.glob("**/*")
-		if x not in ignored_files and not os.path.isdir(x)
-	}
+	if not self.is_se_ebook:
+		ignored_files.update(self.epub_root_path / name for name in (".git", ".gitignore", "production-notes.md", "se-lint-ignore.xml"))
+
+	# Skip entering `.git` on white label books.
+	all_files: set[Path] = set()
+	for root, directories, filenames in self.epub_root_path.walk():
+		if not self.is_se_ebook and root == self.epub_root_path and ".git" in directories:
+			directories.remove(".git")
+
+		for filename in filenames:
+			path = root / filename
+			if path not in ignored_files and not path.is_dir():
+				all_files.add(path)
 
 	manifest_files = [
 		self.content_path / x.get_attr('href')
