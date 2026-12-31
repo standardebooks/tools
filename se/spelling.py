@@ -620,6 +620,8 @@ def modernize_spelling(xhtml: str) -> str:
 	# Remove archaic diphthongs.
 	xhtml = xhtml.replace("\bæon(s)?\b", r"aeon\1")
 	xhtml = xhtml.replace("\bÆon(s)?\b", r"Aeon\1")
+	xhtml = xhtml.replace("\bæther", r"aether")
+	xhtml = xhtml.replace("\bÆther", r"Aether")
 	xhtml = xhtml.replace("Æneas", r"Aeneas")
 	xhtml = xhtml.replace("Æneid", r"Aeneid")
 	xhtml = xhtml.replace("Æschylus", r"Aeschylus")
